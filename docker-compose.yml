@@ -1,0 +1,44 @@
+version: "3.9"
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+
+  app1:
+    build:
+      context: app1
+    container_name: app1
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=jaeger:4317
+
+  app2:
+    build:
+      context: app2
+    container_name: app2
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=jaeger:4317
+      - PG_DSN=postgres://postgres:postgres@postgres:5432/app?sslmode=disable
+      - REDIS_ADDR=redis:6379
